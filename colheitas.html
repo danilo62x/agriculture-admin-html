@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Colheitas — AgroPanel</title>
+
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/menu.js"></script>
+</head>
+<body>
+  <div id="app">
+    <div class="space-y-6">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="text-title-sm font-bold text-heading">Colheitas</h1>
+          <p class="mt-1 text-sm text-muted">Histórico e resultados de colheita por talhão e safra.</p>
+        </div>
+        <button class="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">
+          <span id="btn-add-icon"></span> Registrar Colheita
+        </button>
+      </div>
+
+      <!-- KPI summary -->
+      <div id="kpi-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-3"></div>
+
+      <section class="surface-card rounded-2xl border shadow-theme-sm">
+        <header class="flex items-center justify-between gap-3 border-b border-themed px-5 py-4 md:px-6">
+          <div>
+            <h3 class="text-base font-semibold text-heading">Registros de Colheita</h3>
+            <p class="mt-0.5 text-xs text-muted">Filtrar por cultura ou período</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="search" placeholder="Buscar..." class="h-9 w-44 rounded-lg border border-themed bg-gray-50 px-3 text-sm text-body outline-none focus:border-brand-300 dark:bg-gray-900" />
+            <select id="status-filter" class="surface-card h-9 rounded-lg border border-themed bg-card-bg px-3 text-sm text-body outline-none focus:border-brand-300">
+              <option value="">Todas</option>
+              <option>Soja</option>
+              <option>Milho</option>
+              <option>Cana-de-açúcar</option>
+              <option>Sorgo</option>
+            </select>
+          </div>
+        </header>
+        <div class="overflow-x-auto p-5 md:p-6">
+          <table class="w-full text-left text-sm">
+            <thead class="border-b border-themed text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th class="w-12 py-3"><input type="checkbox" id="select-all" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" /></th>
+                <th class="py-3 pr-4 font-medium">Registro</th>
+                <th class="py-3 pr-4 font-medium">Talhão</th>
+                <th class="py-3 pr-4 font-medium">Cultura</th>
+                <th class="py-3 pr-4 font-medium">Área (ha)</th>
+                <th class="py-3 pr-4 font-medium">Produção (t)</th>
+                <th class="py-3 pr-4 font-medium">Produtividade</th>
+                <th class="py-3 pr-4 font-medium">Data</th>
+                <th class="py-3 pr-4 font-medium">Avaliação</th>
+                <th class="py-3 pr-4 text-right font-medium">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="rows" class="divide-y divide-themed"></tbody>
+          </table>
+        </div>
+        <footer class="border-t border-themed px-5 py-3 text-xs text-muted md:px-6">
+          Exibindo <span id="row-count">0</span> colheitas
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <script src="assets/js/layout.js"></script>
+  <script>
+    document.getElementById('btn-add-icon').innerHTML = icon('plus', { size: 16 });
+
+    const ROWS = [
+      { id: 'COL-001', talhao: 'T-01', cultura: 'Soja', area: '120,0', producao: '432,0', produtividade: '60 sc/ha', data: '15/02/2026', avaliacao: 'Excelente' },
+      { id: 'COL-002', talhao: 'T-08', cultura: 'Soja', area: '275,0', producao: '935,0', produtividade: '56 sc/ha', data: '25/02/2026', avaliacao: 'Boa' },
+      { id: 'COL-003', talhao: 'T-06', cultura: 'Sorgo', area: '18,3', producao: '91,5', produtividade: '5.000 kg/ha', data: '20/05/2026', avaliacao: 'Boa' },
+      { id: 'COL-004', talhao: 'T-05', cultura: 'Milho', area: '145,8', producao: '1.020,6', produtividade: '140 sc/ha', data: '30/04/2026', avaliacao: 'Excelente' },
+      { id: 'COL-005', talhao: 'T-03', cultura: 'Cana-de-açúcar', area: '85,0', producao: '680,0', produtividade: '80 t/ha', data: '15/08/2025', avaliacao: 'Regular' },
+      { id: 'COL-006', talhao: 'T-01', cultura: 'Soja', area: '120,0', producao: '360,0', produtividade: '50 sc/ha', data: '18/02/2025', avaliacao: 'Regular' },
+      { id: 'COL-007', talhao: 'T-08', cultura: 'Milho', area: '200,0', producao: '2.200,0', produtividade: '220 sc/ha', data: '10/08/2025', avaliacao: 'Excelente' },
+    ];
+
+    const KPI = [
+      { label: 'Total Colhido (safra)', value: '3.159,1 t', icon: 'wheat', color: 'brand' },
+      { label: 'Área Total Colhida', value: '764,1 ha', icon: 'map-pin', color: 'success' },
+      { label: 'Produtividade Média', value: '68,2 sc/ha eq.', icon: 'trending-up', color: 'warning' },
+    ];
+    const BG = { brand: 'bg-brand-50 dark:bg-brand-500/15', success: 'bg-success-50 dark:bg-success-500/15', warning: 'bg-warning-50 dark:bg-warning-500/15' };
+    const COL = { brand: 'text-brand-500', success: 'text-success-600', warning: 'text-warning-600' };
+    document.getElementById('kpi-grid').innerHTML = KPI.map((k) => `
+      <div class="surface-card rounded-2xl border p-5 shadow-theme-sm">
+        <div class="flex items-center gap-3">
+          <span class="flex h-10 w-10 items-center justify-center rounded-lg ${BG[k.color]}">
+            <span class="${COL[k.color]}">${icon(k.icon, { size: 20 })}</span>
+          </span>
+          <div>
+            <p class="text-xs text-muted">${k.label}</p>
+            <p class="mt-0.5 text-lg font-bold text-heading">${k.value}</p>
+          </div>
+        </div>
+      </div>`).join('');
+
+    function avaliacaoClass(a) {
+      if (a === 'Excelente') return 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500';
+      if (a === 'Boa') return 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400';
+      return 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-500';
+    }
+
+    function render() {
+      const q = document.getElementById('search').value.toLowerCase();
+      const sf = document.getElementById('status-filter').value;
+      const filtered = ROWS.filter((r) =>
+        (!q || r.talhao.toLowerCase().includes(q) || r.cultura.toLowerCase().includes(q) || r.id.toLowerCase().includes(q)) &&
+        (!sf || r.cultura === sf)
+      );
+      document.getElementById('rows').innerHTML = filtered.length
+        ? filtered.map((r) => `
+          <tr class="text-body">
+            <td class="py-3"><input type="checkbox" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" /></td>
+            <td class="py-3 pr-4 font-mono text-xs text-muted">${r.id}</td>
+            <td class="py-3 pr-4 font-medium text-heading">${r.talhao}</td>
+            <td class="py-3 pr-4">${r.cultura}</td>
+            <td class="py-3 pr-4 text-muted">${r.area}</td>
+            <td class="py-3 pr-4 font-medium text-heading">${r.producao}</td>
+            <td class="py-3 pr-4 text-muted">${r.produtividade}</td>
+            <td class="py-3 pr-4 text-muted">${r.data}</td>
+            <td class="py-3 pr-4"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${avaliacaoClass(r.avaliacao)}">${r.avaliacao}</span></td>
+            <td class="py-3 pr-4">
+              <div class="flex items-center justify-end gap-1">
+                <button class="rounded-md p-1.5 text-muted hover:bg-gray-100 hover:text-brand-500 dark:hover:bg-gray-800">${icon('eye', { size: 16 })}</button>
+                <button class="rounded-md p-1.5 text-muted hover:bg-gray-100 hover:text-brand-500 dark:hover:bg-gray-800">${icon('edit', { size: 16 })}</button>
+                <button class="rounded-md p-1.5 text-muted hover:bg-error-50 hover:text-error-600 dark:hover:bg-error-500/15">${icon('trash', { size: 16 })}</button>
+              </div>
+            </td>
+          </tr>`).join('')
+        : '<tr><td colspan="10" class="py-8 text-center text-sm text-muted">Nenhum registro encontrado.</td></tr>';
+      document.getElementById('row-count').textContent = filtered.length;
+    }
+
+    document.getElementById('search').addEventListener('input', render);
+    document.getElementById('status-filter').addEventListener('change', render);
+    document.getElementById('select-all').addEventListener('change', function () {
+      document.querySelectorAll('#rows input[type=checkbox]').forEach((cb) => (cb.checked = this.checked));
+    });
+    render();
+  </script>
+</body>
+</html>

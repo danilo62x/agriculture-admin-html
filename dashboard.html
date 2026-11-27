@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Dashboard — AgroPanel</title>
+
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/menu.js"></script>
+</head>
+<body>
+  <div id="app">
+    <div class="space-y-6">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="text-title-sm font-bold text-heading">Dashboard</h1>
+          <p class="mt-1 text-sm text-muted">Visão geral da produção e do rebanho dos últimos 30 dias.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select class="surface-card h-10 rounded-lg border border-themed bg-card-bg px-3 text-sm text-body outline-none focus:border-brand-300">
+            <option>Últimos 30 dias</option>
+            <option>Últimos 7 dias</option>
+            <option>Este mês</option>
+            <option>Esta safra</option>
+          </select>
+          <button class="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">Novo relatório</button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div id="stats-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
+
+      <!-- Produção mensal + Distribuição de culturas -->
+      <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <section class="surface-card xl:col-span-2 rounded-2xl border shadow-theme-sm">
+          <header class="border-b border-themed px-5 py-4 md:px-6">
+            <h3 class="text-base font-semibold text-heading">Produção mensal</h3>
+            <p class="mt-0.5 text-xs text-muted">Toneladas colhidas por mês (safra 2025/2026)</p>
+          </header>
+          <div id="revenue-list" class="space-y-4 p-5 md:p-6"></div>
+        </section>
+
+        <section class="surface-card rounded-2xl border shadow-theme-sm">
+          <header class="border-b border-themed px-5 py-4 md:px-6">
+            <h3 class="text-base font-semibold text-heading">Distribuição de culturas</h3>
+            <p class="mt-0.5 text-xs text-muted">Área por tipo de cultura (ha)</p>
+          </header>
+          <ul id="traffic-list" class="space-y-4 p-5 md:p-6"></ul>
+        </section>
+      </div>
+
+      <!-- Atividade recente (operações de campo) -->
+      <section class="surface-card rounded-2xl border shadow-theme-sm">
+        <header class="border-b border-themed px-5 py-4 md:px-6">
+          <h3 class="text-base font-semibold text-heading">Operações recentes</h3>
+          <p class="mt-0.5 text-xs text-muted">Últimas atividades registradas nos talhões</p>
+        </header>
+        <div class="overflow-x-auto p-5 md:p-6">
+          <table class="w-full text-left text-sm">
+            <thead class="border-b border-themed text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th class="py-3 pr-4 font-medium">Talhão</th>
+                <th class="py-3 pr-4 font-medium">Cultura</th>
+                <th class="py-3 pr-4 font-medium">Operação</th>
+                <th class="py-3 pr-4 font-medium">Status</th>
+                <th class="py-3 pr-4 font-medium">Data</th>
+              </tr>
+            </thead>
+            <tbody id="activity-rows" class="divide-y divide-themed"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="assets/js/layout.js"></script>
+  <script>
+    const STATS = [
+      { title: 'Área Cultivada', value: '2.340 ha', icon: 'map-pin', accent: 'brand', trend: 'up', delta: '8,5%' },
+      { title: 'Produção no Ciclo', value: '4.820 t', icon: 'wheat', accent: 'success', trend: 'up', delta: '12,3%' },
+      { title: 'Receita da Safra', value: 'R$ 1,24 M', icon: 'dollar', accent: 'warning', trend: 'up', delta: '15,7%' },
+      { title: 'Rebanho', value: '680 cab.', icon: 'cow', accent: 'info', trend: 'up', delta: '3,2%' },
+    ];
+    const BG = { brand: 'bg-brand-50 dark:bg-brand-500/15', success: 'bg-success-50 dark:bg-success-500/15', warning: 'bg-warning-50 dark:bg-warning-500/15', error: 'bg-error-50 dark:bg-error-500/15', info: 'bg-blue-light-50 dark:bg-blue-light-500/15' };
+    const COL = { brand: 'text-brand-500', success: 'text-success-600', warning: 'text-warning-600', error: 'text-error-500', info: 'text-blue-light-500' };
+
+    document.getElementById('stats-grid').innerHTML = STATS.map((s) => `
+      <div class="surface-card rounded-2xl border p-5 shadow-theme-sm md:p-6">
+        <div class="flex h-12 w-12 items-center justify-center rounded-xl ${BG[s.accent]}">
+          <span class="${COL[s.accent]}">${icon(s.icon, { size: 22 })}</span>
+        </div>
+        <div class="mt-5 flex items-end justify-between">
+          <div>
+            <span class="text-sm text-muted">${s.title}</span>
+            <h4 class="mt-2 font-bold text-heading text-title-sm">${s.value}</h4>
+          </div>
+          <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${s.trend === 'up' ? 'bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500' : 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500'}">
+            ${icon(s.trend === 'up' ? 'arrow-up' : 'arrow-down', { size: 12, strokeWidth: 2.5 })} ${s.delta}
+          </span>
+        </div>
+      </div>`).join('');
+
+    const PRODUCAO = [
+      { label: 'Jan', value: 20, amount: '480' },
+      { label: 'Fev', value: 35, amount: '830' },
+      { label: 'Mar', value: 55, amount: '1.320' },
+      { label: 'Abr', value: 78, amount: '1.870' },
+      { label: 'Mai', value: 92, amount: '2.210' },
+      { label: 'Jun', value: 68, amount: '1.630' },
+    ];
+    document.getElementById('revenue-list').innerHTML = PRODUCAO.map((r) => `
+      <div class="flex items-center gap-4">
+        <span class="w-12 text-xs font-medium text-muted">${r.label}</span>
+        <div class="flex h-3 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+          <div class="bg-brand-500 transition-all" style="width: ${r.value}%"></div>
+        </div>
+        <span class="w-20 text-right text-sm font-medium text-heading">${r.amount} t</span>
+      </div>`).join('');
+
+    const CULTURAS_DIST = [
+      { label: 'Soja', area: '980', delta: '+6,2%', bg: 'bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400' },
+      { label: 'Milho', area: '640', delta: '+11,4%', bg: 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500' },
+      { label: 'Cana-de-açúcar', area: '420', delta: '+2,8%', bg: 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-500' },
+      { label: 'Pastagem', area: '220', delta: '-1,5%', bg: 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500' },
+      { label: 'Outros', area: '80', delta: '+0,4%', bg: 'bg-blue-light-50 text-blue-light-700 dark:bg-blue-light-500/15 dark:text-blue-light-500' },
+    ];
+    document.getElementById('traffic-list').innerHTML = CULTURAS_DIST.map((s) => `
+      <li class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="flex h-9 w-9 items-center justify-center rounded-lg text-xs font-bold ${s.bg}">${s.label.charAt(0)}</span>
+          <div>
+            <p class="text-sm font-medium text-heading">${s.label}</p>
+            <p class="text-xs text-muted">${s.area} ha</p>
+          </div>
+        </div>
+        <span class="text-xs font-semibold ${s.delta.startsWith('-') ? 'text-error-500' : 'text-success-600'}">${s.delta}</span>
+      </li>`).join('');
+
+    const ACTIVITY = [
+      { talhao: 'T-01 — Fazenda Norte', initials: 'T1', cultura: 'Soja', operacao: 'Plantio finalizado', status: 'Concluído', date: 'Hoje, 07:30' },
+      { talhao: 'T-05 — Gleba Sul', initials: 'T5', cultura: 'Milho', operacao: 'Aplicação de herbicida', status: 'Em andamento', date: 'Hoje, 05:45' },
+      { talhao: 'T-03 — Várzea Leste', initials: 'T3', cultura: 'Cana-de-açúcar', operacao: 'Irrigação programada', status: 'Concluído', date: 'Ontem, 16:00' },
+      { talhao: 'T-08 — Cerrado B', initials: 'T8', cultura: 'Soja', operacao: 'Colheita iniciada', status: 'Em andamento', date: 'Ontem, 06:10' },
+      { talhao: 'T-02 — Pastagem Central', initials: 'T2', cultura: 'Pastagem', operacao: 'Adubação de cobertura', status: 'Pendente', date: '20 jun' },
+    ];
+    function statusClass(s) {
+      if (s === 'Concluído') return 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500';
+      if (s === 'Em andamento') return 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400';
+      if (s === 'Pendente') return 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-500';
+      return 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500';
+    }
+    document.getElementById('activity-rows').innerHTML = ACTIVITY.map((r) => `
+      <tr class="text-body">
+        <td class="py-3 pr-4">
+          <div class="flex items-center gap-3">
+            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">${r.initials}</span>
+            <span class="text-heading">${r.talhao}</span>
+          </div>
+        </td>
+        <td class="py-3 pr-4">${r.cultura}</td>
+        <td class="py-3 pr-4">${r.operacao}</td>
+        <td class="py-3 pr-4"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${statusClass(r.status)}">${r.status}</span></td>
+        <td class="py-3 pr-4 text-muted">${r.date}</td>
+      </tr>`).join('');
+  </script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Insumos — AgroPanel</title>
+
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/menu.js"></script>
+</head>
+<body>
+  <div id="app">
+    <div class="space-y-6">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="text-title-sm font-bold text-heading">Insumos</h1>
+          <p class="mt-1 text-sm text-muted">Controle de estoque de sementes, fertilizantes e defensivos.</p>
+        </div>
+        <button class="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">
+          <span id="btn-add-icon"></span> Novo Insumo
+        </button>
+      </div>
+
+      <!-- KPI summary -->
+      <div id="kpi-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-3"></div>
+
+      <section class="surface-card rounded-2xl border shadow-theme-sm">
+        <header class="flex items-center justify-between gap-3 border-b border-themed px-5 py-4 md:px-6">
+          <div>
+            <h3 class="text-base font-semibold text-heading">Estoque de Insumos</h3>
+            <p class="mt-0.5 text-xs text-muted">Busque por produto ou filtre por categoria</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="search" placeholder="Buscar insumo..." class="h-9 w-44 rounded-lg border border-themed bg-gray-50 px-3 text-sm text-body outline-none focus:border-brand-300 dark:bg-gray-900" />
+            <select id="status-filter" class="surface-card h-9 rounded-lg border border-themed bg-card-bg px-3 text-sm text-body outline-none focus:border-brand-300">
+              <option value="">Todas</option>
+              <option>Semente</option>
+              <option>Fertilizante</option>
+              <option>Herbicida</option>
+              <option>Inseticida</option>
+              <option>Fungicida</option>
+              <option>Mineral</option>
+            </select>
+          </div>
+        </header>
+        <div class="overflow-x-auto p-5 md:p-6">
+          <table class="w-full text-left text-sm">
+            <thead class="border-b border-themed text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th class="w-12 py-3"><input type="checkbox" id="select-all" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" /></th>
+                <th class="py-3 pr-4 font-medium">Produto</th>
+                <th class="py-3 pr-4 font-medium">Categoria</th>
+                <th class="py-3 pr-4 font-medium">Unidade</th>
+                <th class="py-3 pr-4 font-medium">Estoque Atual</th>
+                <th class="py-3 pr-4 font-medium">Estoque Mínimo</th>
+                <th class="py-3 pr-4 font-medium">Validade</th>
+                <th class="py-3 pr-4 font-medium">Situação</th>
+                <th class="py-3 pr-4 text-right font-medium">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="rows" class="divide-y divide-themed"></tbody>
+          </table>
+        </div>
+        <footer class="border-t border-themed px-5 py-3 text-xs text-muted md:px-6">
+          Exibindo <span id="row-count">0</span> insumos
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <script src="assets/js/layout.js"></script>
+  <script>
+    document.getElementById('btn-add-icon').innerHTML = icon('plus', { size: 16 });
+
+    const ROWS = [
+      { id: 'INS-001', produto: 'Semente Soja BMX Potência RR', categoria: 'Semente', unidade: 'sc 40kg', estoque: 480, minimo: 200, validade: '31/12/2026', situacao: 'Normal' },
+      { id: 'INS-002', produto: 'Ureia (46-0-0)', categoria: 'Fertilizante', unidade: 'ton', estoque: 28, minimo: 30, validade: '31/12/2027', situacao: 'Abaixo do mínimo' },
+      { id: 'INS-003', produto: 'MAP Fosfato Monoamônico', categoria: 'Fertilizante', unidade: 'ton', estoque: 45, minimo: 20, validade: '31/12/2027', situacao: 'Normal' },
+      { id: 'INS-004', produto: 'Glifosato 480 g/L', categoria: 'Herbicida', unidade: 'L', estoque: 1200, minimo: 500, validade: '30/06/2027', situacao: 'Normal' },
+      { id: 'INS-005', produto: 'Atrazina 500 SC', categoria: 'Herbicida', unidade: 'L', estoque: 80, minimo: 100, validade: '30/09/2026', situacao: 'Abaixo do mínimo' },
+      { id: 'INS-006', produto: 'Clorantraniliprole 200 g/L', categoria: 'Inseticida', unidade: 'L', estoque: 320, minimo: 150, validade: '31/08/2027', situacao: 'Normal' },
+      { id: 'INS-007', produto: 'Azoxistrobina + Ciproconazol', categoria: 'Fungicida', unidade: 'L', estoque: 0, minimo: 200, validade: '31/03/2026', situacao: 'Esgotado' },
+      { id: 'INS-008', produto: 'Calcário Dolomítico', categoria: 'Fertilizante', unidade: 'ton', estoque: 120, minimo: 50, validade: '—', situacao: 'Normal' },
+      { id: 'INS-009', produto: 'Sal Mineral Bovino', categoria: 'Mineral', unidade: 'sc 30kg', estoque: 95, minimo: 40, validade: '30/11/2026', situacao: 'Normal' },
+    ];
+
+    const KPI = [
+      { label: 'Itens em Estoque', value: '9 produtos', icon: 'package', color: 'brand' },
+      { label: 'Abaixo do Mínimo', value: '2 itens', icon: 'bell', color: 'warning' },
+      { label: 'Esgotados', value: '1 item', icon: 'x', color: 'error' },
+    ];
+    const BG = { brand: 'bg-brand-50 dark:bg-brand-500/15', success: 'bg-success-50 dark:bg-success-500/15', warning: 'bg-warning-50 dark:bg-warning-500/15', error: 'bg-error-50 dark:bg-error-500/15' };
+    const COLR = { brand: 'text-brand-500', success: 'text-success-600', warning: 'text-warning-600', error: 'text-error-500' };
+    document.getElementById('kpi-grid').innerHTML = KPI.map((k) => `
+      <div class="surface-card rounded-2xl border p-5 shadow-theme-sm">
+        <div class="flex items-center gap-3">
+          <span class="flex h-10 w-10 items-center justify-center rounded-lg ${BG[k.color]}">
+            <span class="${COLR[k.color]}">${icon(k.icon, { size: 20 })}</span>
+          </span>
+          <div>
+            <p class="text-xs text-muted">${k.label}</p>
+            <p class="mt-0.5 text-lg font-bold text-heading">${k.value}</p>
+          </div>
+        </div>
+      </div>`).join('');
+
+    const CAT_COLORS = {
+      'Semente': 'bg-success-100 text-success-700 dark:bg-success-500/15 dark:text-success-500',
+      'Fertilizante': 'bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400',
+      'Herbicida': 'bg-warning-100 text-warning-700 dark:bg-warning-500/15 dark:text-warning-500',
+      'Inseticida': 'bg-blue-light-100 text-blue-light-700 dark:bg-blue-light-500/15 dark:text-blue-light-500',
+      'Fungicida': 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500',
+      'Mineral': 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
+    };
+
+    function situacaoClass(s) {
+      if (s === 'Normal') return 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500';
+      if (s === 'Abaixo do mínimo') return 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-500';
+      return 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500';
+    }
+
+    function render() {
+      const q = document.getElementById('search').value.toLowerCase();
+      const sf = document.getElementById('status-filter').value;
+      const filtered = ROWS.filter((r) =>
+        (!q || r.produto.toLowerCase().includes(q) || r.id.toLowerCase().includes(q)) &&
+        (!sf || r.categoria === sf)
+      );
+      document.getElementById('rows').innerHTML = filtered.length
+        ? filtered.map((r) => `
+          <tr class="text-body">
+            <td class="py-3"><input type="checkbox" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" /></td>
+            <td class="py-3 pr-4">
+              <div class="flex items-center gap-2">
+                <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-gray-100 text-gray-500 dark:bg-gray-800">${icon('warehouse', { size: 13 })}</span>
+                <div>
+                  <p class="font-medium text-heading">${r.produto}</p>
+                  <p class="text-xs text-muted font-mono">${r.id}</p>
+                </div>
+              </div>
+            </td>
+            <td class="py-3 pr-4"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${CAT_COLORS[r.categoria] || ''}">${r.categoria}</span></td>
+            <td class="py-3 pr-4 text-muted">${r.unidade}</td>
+            <td class="py-3 pr-4 font-medium text-heading">${r.estoque}</td>
+            <td class="py-3 pr-4 text-muted">${r.minimo}</td>
+            <td class="py-3 pr-4 text-muted">${r.validade}</td>
+            <td class="py-3 pr-4"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${situacaoClass(r.situacao)}">${r.situacao}</span></td>
+            <td class="py-3 pr-4">
+              <div class="flex items-center justify-end gap-1">
+                <button class="rounded-md p-1.5 text-muted hover:bg-gray-100 hover:text-brand-500 dark:hover:bg-gray-800">${icon('eye', { size: 16 })}</button>
+                <button class="rounded-md p-1.5 text-muted hover:bg-gray-100 hover:text-brand-500 dark:hover:bg-gray-800">${icon('edit', { size: 16 })}</button>
+                <button class="rounded-md p-1.5 text-muted hover:bg-error-50 hover:text-error-600 dark:hover:bg-error-500/15">${icon('trash', { size: 16 })}</button>
+              </div>
+            </td>
+          </tr>`).join('')
+        : '<tr><td colspan="9" class="py-8 text-center text-sm text-muted">Nenhum insumo encontrado.</td></tr>';
+      document.getElementById('row-count').textContent = filtered.length;
+    }
+
+    document.getElementById('search').addEventListener('input', render);
+    document.getElementById('status-filter').addEventListener('change', render);
+    document.getElementById('select-all').addEventListener('change', function () {
+      document.querySelectorAll('#rows input[type=checkbox]').forEach((cb) => (cb.checked = this.checked));
+    });
+    render();
+  </script>
+</body>
+</html>

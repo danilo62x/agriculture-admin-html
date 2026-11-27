@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Culturas — AgroPanel</title>
+
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/menu.js"></script>
+</head>
+<body>
+  <div id="app">
+    <div class="space-y-6">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="text-title-sm font-bold text-heading">Culturas</h1>
+          <p class="mt-1 text-sm text-muted">Ciclos de cultivo em andamento e histórico de plantios.</p>
+        </div>
+        <button class="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">
+          <span id="btn-add-icon"></span> Nova Cultura
+        </button>
+      </div>
+
+      <section class="surface-card rounded-2xl border shadow-theme-sm">
+        <header class="flex items-center justify-between gap-3 border-b border-themed px-5 py-4 md:px-6">
+          <div>
+            <h3 class="text-base font-semibold text-heading">Cultivos Registrados</h3>
+            <p class="mt-0.5 text-xs text-muted">Filtre por fase ou busque por cultura / talhão</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="search" placeholder="Buscar cultura..." class="h-9 w-48 rounded-lg border border-themed bg-gray-50 px-3 text-sm text-body outline-none focus:border-brand-300 dark:bg-gray-900" />
+            <select id="status-filter" class="surface-card h-9 rounded-lg border border-themed bg-card-bg px-3 text-sm text-body outline-none focus:border-brand-300">
+              <option value="">Todas as fases</option>
+              <option>Plantio</option>
+              <option>Vegetativo</option>
+              <option>Floração</option>
+              <option>Maturação</option>
+              <option>Colhido</option>
+            </select>
+          </div>
+        </header>
+        <div class="overflow-x-auto p-5 md:p-6">
+          <table class="w-full text-left text-sm">
+            <thead class="border-b border-themed text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th class="w-12 py-3"><input type="checkbox" id="select-all" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" /></th>
+                <th class="py-3 pr-4 font-medium">Cultura / Variedade</th>
+                <th class="py-3 pr-4 font-medium">Talhão</th>
+                <th class="py-3 pr-4 font-medium">Área (ha)</th>
+                <th class="py-3 pr-4 font-medium">Data Plantio</th>
+                <th class="py-3 pr-4 font-medium">Prev. Colheita</th>
+                <th class="py-3 pr-4 font-medium">Fase</th>
+                <th class="py-3 pr-4 text-right font-medium">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="rows" class="divide-y divide-themed"></tbody>
+          </table>
+        </div>
+        <footer class="border-t border-themed px-5 py-3 text-xs text-muted md:px-6">
+          Exibindo <span id="row-count">0</span> cultivos
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <script src="assets/js/layout.js"></script>
+  <script>
+    document.getElementById('btn-add-icon').innerHTML = icon('plus', { size: 16 });
+
+    const ROWS = [
+      { id: 'C-001', cultura: 'Soja', variedade: 'BMX Potência RR', talhao: 'T-01', area: '120,0', plantio: '10/10/2025', colheita: '15/02/2026', fase: 'Colhido' },
+      { id: 'C-002', cultura: 'Milho', variedade: 'P30F53 YH', talhao: 'T-05', area: '145,8', plantio: '05/11/2025', colheita: '30/04/2026', fase: 'Maturação' },
+      { id: 'C-003', cultura: 'Cana-de-açúcar', variedade: 'RB867515', talhao: 'T-03', area: '85,0', plantio: '01/03/2025', colheita: '15/08/2026', fase: 'Vegetativo' },
+      { id: 'C-004', cultura: 'Soja', variedade: 'M7739 IPRO', talhao: 'T-08', area: '275,0', plantio: '20/10/2025', colheita: '25/02/2026', fase: 'Colhido' },
+      { id: 'C-005', cultura: 'Sorgo', variedade: 'BRS 330', talhao: 'T-06', area: '18,3', plantio: '15/12/2025', colheita: '20/05/2026', fase: 'Floração' },
+      { id: 'C-006', cultura: 'Soja', variedade: 'AS 3610 IPRO', talhao: 'T-01', area: '120,0', plantio: '05/10/2026', colheita: '10/02/2027', fase: 'Plantio' },
+      { id: 'C-007', cultura: 'Milho 2ª safra', variedade: 'DKB 390 PRO3', talhao: 'T-05', area: '145,8', plantio: '10/02/2026', colheita: '30/07/2026', fase: 'Vegetativo' },
+    ];
+
+    function faseClass(f) {
+      if (f === 'Colhido') return 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500';
+      if (f === 'Plantio') return 'bg-blue-light-50 text-blue-light-700 dark:bg-blue-light-500/15 dark:text-blue-light-500';
+      if (f === 'Vegetativo') return 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400';
+      if (f === 'Floração') return 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-500';
+      if (f === 'Maturação') return 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500';
+      return 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400';
+    }
+
+    const CULTURA_COLORS = {
+      'Soja': 'bg-success-100 text-success-700 dark:bg-success-500/15 dark:text-success-500',
+      'Milho': 'bg-warning-100 text-warning-700 dark:bg-warning-500/15 dark:text-warning-500',
+      'Milho 2ª safra': 'bg-warning-100 text-warning-700 dark:bg-warning-500/15 dark:text-warning-500',
+      'Cana-de-açúcar': 'bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400',
+      'Sorgo': 'bg-blue-light-100 text-blue-light-700 dark:bg-blue-light-500/15 dark:text-blue-light-500',
+    };
+
+    function render() {
+      const q = document.getElementById('search').value.toLowerCase();
+      const sf = document.getElementById('status-filter').value;
+      const filtered = ROWS.filter((r) =>
+        (!q || r.cultura.toLowerCase().includes(q) || r.variedade.toLowerCase().includes(q) || r.talhao.toLowerCase().includes(q)) &&
+        (!sf || r.fase === sf)
+      );
+      document.getElementById('rows').innerHTML = filtered.length
+        ? filtered.map((r) => `
+          <tr class="text-body">
+            <td class="py-3"><input type="checkbox" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" /></td>
+            <td class="py-3 pr-4">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${CULTURA_COLORS[r.cultura] || 'bg-gray-100 text-gray-600'}">${r.cultura}</span>
+              </div>
+              <p class="mt-0.5 text-xs text-muted">${r.variedade}</p>
+            </td>
+            <td class="py-3 pr-4 font-mono text-xs text-muted">${r.talhao}</td>
+            <td class="py-3 pr-4 font-medium text-heading">${r.area}</td>
+            <td class="py-3 pr-4 text-muted">${r.plantio}</td>
+            <td class="py-3 pr-4 text-muted">${r.colheita}</td>
+            <td class="py-3 pr-4"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${faseClass(r.fase)}">${r.fase}</span></td>
+            <td class="py-3 pr-4">
+              <div class="flex items-center justify-end gap-1">
+                <button class="rounded-md p-1.5 text-muted hover:bg-gray-100 hover:text-brand-500 dark:hover:bg-gray-800">${icon('eye', { size: 16 })}</button>
+                <button class="rounded-md p-1.5 text-muted hover:bg-gray-100 hover:text-brand-500 dark:hover:bg-gray-800">${icon('edit', { size: 16 })}</button>
+                <button class="rounded-md p-1.5 text-muted hover:bg-error-50 hover:text-error-600 dark:hover:bg-error-500/15">${icon('trash', { size: 16 })}</button>
+              </div>
+            </td>
+          </tr>`).join('')
+        : '<tr><td colspan="8" class="py-8 text-center text-sm text-muted">Nenhum cultivo encontrado.</td></tr>';
+      document.getElementById('row-count').textContent = filtered.length;
+    }
+
+    document.getElementById('search').addEventListener('input', render);
+    document.getElementById('status-filter').addEventListener('change', render);
+    document.getElementById('select-all').addEventListener('change', function () {
+      document.querySelectorAll('#rows input[type=checkbox]').forEach((cb) => (cb.checked = this.checked));
+    });
+    render();
+  </script>
+</body>
+</html>
